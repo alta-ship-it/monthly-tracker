@@ -124,7 +124,7 @@ const nid=()=>Math.random().toString(36).slice(2,9);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const mkey=(y,m)=>"m-"+y+"-"+String(m+1).padStart(2,"0");
 const today=new Date();let cy=today.getFullYear(),cm=today.getMonth();
-let budget=clone(DEF),months={},tab="cek",open=new Set(),quick=new Set(),mode="local",col=null;
+let budget=clone(DEF),months={},tab="cek",open=new Set(),mode="local",col=null;
 const dirty={},timers={},busy={},again={};
 const cur=()=>mkey(cy,cm);
 const mon=k=>months[k]||(months[k]={items:{}});
@@ -176,7 +176,7 @@ function renderCek(){
         <form class="f" data-add="${esc(it.id)}"><input type="text" class="n" inputmode="numeric" placeholder="Nominal" id="n-${esc(it.id)}" aria-label="Nominal"><input type="text" placeholder="Catatan, mis. belanja pasar" id="t-${esc(it.id)}" aria-label="Catatan"><button class="pri" type="submit">Tambah</button></form></div>`:"";
       return `<div class="it${s.done?" done":""}"><div class="row"><input type="checkbox" id="ck-${esc(it.id)}" data-ck="${esc(it.id)}"${s.done?" checked":""} aria-label="Lunas ${esc(it.name)}"><button class="nm" data-open="${esc(it.id)}" aria-expanded="${isOpen}"><span>${esc(it.name)}</span><small>${esc(sub)}</small></button><span class="amt num">${rp(it.amt)}</span></div>${det}</div>`;
     }).join("");
-    return `<section class="cat"><div class="ch"><h2>${esc(c.name)}</h2><span class="num">${done}/${c.items.length} lunas · ${rp(sp)} / ${rp(sum(c.items))}</span></div>${rows}${quick.has(c.id)?`<form class="f det" data-newitem="${esc(c.id)}" style="margin-top:8px"><input type="text" placeholder="Nama pos, mis. Gas elpiji" id="qn-${esc(c.id)}" aria-label="Nama pos baru"><input type="text" class="n" inputmode="numeric" placeholder="Nominal" id="qa-${esc(c.id)}" aria-label="Nominal pos baru"><button class="pri" type="submit">Simpan</button><button class="sec" type="button" data-quick="${esc(c.id)}">Batal</button></form>`:`<div style="padding:8px 0;border-top:1px solid var(--line)"><button class="sec" data-quick="${esc(c.id)}">+ Tambah pos</button></div>`}</section>`;
+    return `<section class="cat"><div class="ch"><h2>${esc(c.name)}</h2><span class="num">${done}/${c.items.length} lunas · ${rp(sp)} / ${rp(sum(c.items))}</span></div>${rows}</section>`;
   }).join("")||'<p class="hint">Belum ada kategori. Tambahkan di tab Atur anggaran.</p>';
 }
 function renderAng(){
@@ -222,8 +222,7 @@ V.addEventListener("change",e=>{
 });
 V.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const k=cur(),d=b.dataset;
-  if(d.quick){quick.has(d.quick)?quick.delete(d.quick):quick.add(d.quick);render();const q=$("qn-"+d.quick);q&&q.focus()}
-  else if(d.open){open.has(d.open)?open.delete(d.open):open.add(d.open);render();if(open.has(d.open)){const n=$("n-"+d.open);n&&n.focus()}}
+  if(d.open){open.has(d.open)?open.delete(d.open):open.add(d.open);render();if(open.has(d.open)){const n=$("n-"+d.open);n&&n.focus()}}
   else if(d.delent){const [iid,eid]=d.delent.split("|"),s=clone(ist(k,iid));s.entries=(s.entries||[]).filter(x=>x.id!==eid);mon(k).items[iid]=s;save(k);render()}
   else if(d.go){const [,y,m]=d.go.split("-");cy=Number(y);cm=Number(m)-1;tab="cek";render()}
   else if(d.addinc){budget.income.push({id:nid(),name:"Pemasukan baru",amt:0});save("budget");render()}
@@ -239,11 +238,7 @@ V.addEventListener("click",e=>{
   }
 });
 V.addEventListener("submit",e=>{
-  e.preventDefault();const f=e.target;
-  if(f.dataset.newitem){const cid=f.dataset.newitem,c=budget.cats.find(x=>x.id===cid),name=$("qn-"+cid).value.trim(),amt=parse($("qa-"+cid).value);
-    if(!name){status("Isi nama posnya dulu.");$("qn-"+cid).focus();return}
-    if(c){c.items.push({id:nid(),name,amt});save("budget");quick.delete(cid);status("Pos "+name+" ditambahkan.");render()}return}
-  const iid=f.dataset.add;if(!iid)return;
+  e.preventDefault();const f=e.target,iid=f.dataset.add;if(!iid)return;
   const amt=parse($("n-"+iid).value);if(!amt){status("Isi nominalnya dulu.");$("n-"+iid).focus();return}
   const k=cur(),s=clone(ist(k,iid)),d=new Date();
   s.entries=(s.entries||[]).concat({id:nid(),amt,note:$("t-"+iid).value.trim(),date:d.getDate()+" "+BLN[d.getMonth()].slice(0,3)});
